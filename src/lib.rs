@@ -40,10 +40,10 @@ impl Shape for Tradacoms {
 
     fn shape(&self, stream: &Stream) -> Result<Shaped, ShapeError> {
         let bytes = message::loaded(self.technology(), stream)?;
-        let segments = segment::segments(bytes, &DELIMITERS)
+        let segments = segment::segments(bytes, DELIMITERS)
             .map_err(|stop| ShapeError::refused("edi-tradacoms", stop))?;
         let message_type = segment::first(&segments, "MHD")
-            .and_then(|mhd| mhd.component(1, 0, &DELIMITERS))
+            .and_then(|mhd| mhd.component(1, 0, DELIMITERS))
             .filter(|kind| !kind.is_empty())
             .map(|kind| String::from_utf8_lossy_owned(DELIMITERS.unreleased(kind)));
         let media = stream.media_type().unwrap_or("application/edi-consent");
@@ -106,17 +106,17 @@ CDT=5000000000001:BOB?'S+SHOP'\nMTR=5'\nEND=1'\n";
         assert_eq!(shaped.parts[0].name.as_deref(), Some("STX"));
         assert_eq!(shaped.message_type, None);
 
-        let segments = segment::segments(ORDERS, &DELIMITERS).expect("well-formed");
-        assert_eq!(segments[0].element(0, &DELIMITERS), Some(&b"ANA:1"[..]));
+        let segments = segment::segments(ORDERS, DELIMITERS).expect("well-formed");
+        assert_eq!(segments[0].element(0, DELIMITERS), Some(&b"ANA:1"[..]));
         assert_eq!(
-            segments[0].component(6, 0, &DELIMITERS),
+            segments[0].component(6, 0, DELIMITERS),
             Some(&b"ORDHDR"[..])
         );
         assert_eq!(
-            segments[4].component(0, 1, &DELIMITERS),
+            segments[4].component(0, 1, DELIMITERS),
             Some(&b"BOB?'S"[..])
         );
-        assert_eq!(segments[4].element(1, &DELIMITERS), Some(&b"SHOP"[..]));
+        assert_eq!(segments[4].element(1, DELIMITERS), Some(&b"SHOP"[..]));
         assert_eq!(DELIMITERS.unreleased(b"BOB?'S"), b"BOB'S");
     }
 
@@ -157,10 +157,7 @@ CDT=5000000000001:BOB?'S+SHOP'\nMTR=5'\nEND=1'\n";
         assert_eq!(by_media.map(Shape::technology), Some("edi-tradacoms"));
         let by_look = message::choose(&shapes, &stream(ORDERS, None)).expect("held");
         assert_eq!(by_look.map(Shape::technology), Some("edi-tradacoms"));
-        assert!(
-            message::choose(&shapes, &stream(b"ISA*", None))
-                .expect("held")
-                .is_none()
-        );
+        let nothing = message::choose(&shapes, &stream(b"ISA*", None)).expect("held");
+        assert_eq!(nothing.map(Shape::technology), None);
     }
 }
