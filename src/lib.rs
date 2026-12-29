@@ -64,7 +64,11 @@ mod tests {
 CDT=5000000000001:BOB?'S+SHOP'\nMTR=5'\nEND=1'\n";
 
     fn stream(bytes: &[u8], media: Option<&str>) -> Stream {
-        Stream::new(StreamId::new(1), bytes.to_vec(), media.map(str::to_string))
+        Stream::new(
+            StreamId::new(1),
+            bytes.to_vec(),
+            media.map(xcore::Word::given),
+        )
     }
 
     #[test]
