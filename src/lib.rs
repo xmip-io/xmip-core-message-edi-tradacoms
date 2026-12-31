@@ -14,7 +14,7 @@
 
 use message::segment::{self, Delimiters};
 use message::{Shape, ShapeError, Shaped};
-use stream::Stream;
+use stream::XmipStream;
 
 /// The TRADACOMS shape.
 #[derive(Clone, Copy, Debug, Default)]
@@ -38,7 +38,7 @@ impl Shape for Tradacoms {
         bytes.starts_with(b"STX=")
     }
 
-    fn shape(&self, stream: &Stream) -> Result<Shaped, ShapeError> {
+    fn shape(&self, stream: &XmipStream) -> Result<Shaped, ShapeError> {
         let bytes = message::loaded(self.technology(), stream)?;
         let segments = segment::segments(bytes, DELIMITERS)
             .map_err(|stop| ShapeError::refused("edi-tradacoms", stop))?;
@@ -57,15 +57,15 @@ impl Shape for Tradacoms {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use xcore::StreamId;
+    use xcore::XmipStreamId;
 
     const ORDERS: &[u8] = b"STX=ANA:1+5000000000000:SENDER+5000000000001:RECEIVER+240101:120000\
 +000001++ORDHDR'\nMHD=1+ORDHDR:9'\nTYP=0430+NEW-ORDERS'\nSDT=5000000000000'\n\
 CDT=5000000000001:BOB?'S+SHOP'\nMTR=5'\nEND=1'\n";
 
-    fn stream(bytes: &[u8], media: Option<&str>) -> Stream {
-        Stream::new(
-            StreamId::new(1),
+    fn stream(bytes: &[u8], media: Option<&str>) -> XmipStream {
+        XmipStream::new(
+            XmipStreamId::new(1),
             bytes.to_vec(),
             media.map(xcore::Word::given),
         )
